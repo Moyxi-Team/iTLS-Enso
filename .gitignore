@@ -1,0 +1,7 @@
+*.o
+*.elf
+*.velf
+*.bin
+*.sfo
+*.vpk
+!sce_sys/**

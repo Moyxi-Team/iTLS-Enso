@@ -12,13 +12,14 @@
 #include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
 #include <psp2/vshbridge.h>
+#include <psp2/power.h>
 #include "graphics.h"
 
 #define printf psvDebugScreenPrintf
 
 const char* new_modules[5] = { "vs0:/data/external/itls/ScePsp2Compat.suprx" , "vs0:/data/external/itls/libhttp.suprx" , "vs0:/data/external/itls/libssl.suprx", "vs0:/data/external/itls/old_dns_fix.suprx", "vs0:/data/external/itls/np_commerce2.suprx" };
-char mmit[][512] = {" -> Install the full iTLS package"," -> Install the iTLS plugin"," -> Install the iTLS compat module (web-browser)"," -> Install the iTLS http & ssl modules (in-app)"," -> Install the iTLS CA certs"," -> Exit"};
-char mmut[][512] = {" -> Uninstall the full iTLS package"," -> Uninstall the iTLS plugin"," -> Uninstall the iTLS compat module (web-browser)"," -> Uninstall the iTLS http & ssl modules (in-app)"," -> Uninstall the iTLS CA certs"," -> Exit"};
+char mmit[][512] = {" -> 安装完整 iTLS 包"," -> 安装 iTLS 插件"," -> 安装 iTLS 兼容模块（网页浏览器）"," -> 安装 iTLS http 与 ssl 模块（应用内）"," -> 安装 iTLS CA 证书"," -> 退出"};
+char mmut[][512] = {" -> 卸载完整 iTLS 包"," -> 卸载 iTLS 插件"," -> 卸载 iTLS 兼容模块（网页浏览器）"," -> 卸载 iTLS http 与 ssl 模块（应用内）"," -> 卸载 iTLS CA 证书"," -> 退出"};
 
 int optct = 6;
 
@@ -69,8 +70,9 @@ int fcp(const char *from, const char *to) {
 void smenu(){
 	psvDebugScreenClear(COLOR_BLACK);
 	psvDebugScreenSetFgColor(COLOR_CYAN);
-	printf("                       iTLS-Enso 3.2.1                           \n");
-	printf("                         By SKGleba                              \n");
+	printf("                      iTLS-Enso 3.2.1\n");
+	printf("                        简体中文版\n");
+	printf("                       By SKGleba\n");
 	psvDebugScreenSetFgColor(COLOR_RED);
 	for(i = 0; i < optct; i++){
 		if(sel==i){
@@ -110,10 +112,10 @@ void installPluginC() {
 void installPlugin(int ior) {
 	if (cfg[1] == ior || ior == 69) {
 		if (cfg[1]) {
-			printf("Removing the iTLS plugin... \n");
+			printf("正在移除 iTLS 插件... \n");
 			riex("ur0:tai/itls.skprx");
 		} else {
-			printf("Installing the iTLS plugin... \n");
+			printf("正在安装 iTLS 插件... \n");
 			fcp("app0:kernel.skprx", "ur0:tai/itls.skprx");
 			riex("ux0:tai/config_preitls.txt");
 			riex("ur0:tai/config_preitls.txt");
@@ -126,10 +128,10 @@ void installCompat(int ior) {
 	riex("vs0:/data/external/webcore/ScePsp2Compat.supr0");
 	if (cfg[2] == ior || ior == 69) {
 		if (cfg[2]) {
-			printf("Removing the iTLS compat module... \n");
+			printf("正在移除 iTLS 兼容模块... \n");
 			riex("vs0:/data/external/itls/ScePsp2Compat.suprx");
 		} else {
-			printf("Installing the iTLS compat module... \n");
+			printf("正在安装 iTLS 兼容模块... \n");
 			fcp("app0:compat.suprx", "vs0:/data/external/itls/ScePsp2Compat.suprx");
 		}
 	}
@@ -138,11 +140,11 @@ void installCompat(int ior) {
 void installDnsFix(int ior) {
 	if (cfg[3] == ior || ior == 69) {
 		if (cfg[3]) {
-			printf("Removing the 3.60 DNS fix... \n");
+			printf("正在移除 3.60 DNS 修复... \n");
 			riex("vs0:/data/external/itls/old_dns_fix.suprx");
 			riex("vs0:/data/external/itls/np_commerce2.suprx");
 		} else {
-			printf("Installing the 3.60 DNS fix... \n");
+			printf("正在安装 3.60 DNS 修复... \n");
 			fcp("app0:dnsfix.suprx", "vs0:/data/external/itls/old_dns_fix.suprx");
 			fcp("app0:comm2.suprx", "vs0:/data/external/itls/np_commerce2.suprx");
 		}
@@ -156,13 +158,13 @@ void installIapp(int ior) {
 	_vshSblGetSystemSwVersion(&fwinfo);
 	if (cfg[3] == ior || ior == 69) {
 		if (cfg[3]) {
-			printf("Removing the iTLS http & ssl modules... \n");
+			printf("正在移除 iTLS http 与 ssl 模块... \n");
 			riex("vs0:/data/external/itls/libhttp.suprx");
 			riex("vs0:/data/external/itls/libssl.suprx");
 			if (fwinfo.version == 0x03600000)
 				installDnsFix(ior);
 		} else {
-			printf("Installing the iTLS http & ssl modules... \n");
+			printf("正在安装 iTLS http 与 ssl 模块... \n");
 			fcp("app0:lhttp.suprx", "vs0:/data/external/itls/libhttp.suprx");
 			fcp("app0:lssl.suprx", "vs0:/data/external/itls/libssl.suprx");
 			if (fwinfo.version == 0x03600000)
@@ -174,18 +176,18 @@ void installIapp(int ior) {
 void installCerts(int ior) {
 	if (cfg[4] == ior || ior == 69) {
 		if (cfg[4]) {
-			printf("Removing iTLS CA certs... \n");
+			printf("正在移除 iTLS CA 证书... \n");
 			riex("vs0:/data/external/cert/CA_LIST.cer");
 			sceIoRename("vs0:/data/external/cert/CA_LIST.cer_old", "vs0:/data/external/cert/CA_LIST.cer");
 		} else {
-			printf("Adding iTLS CA certs... \n");
+			printf("正在添加 iTLS CA 证书... \n");
 			sceIoRename("vs0:/data/external/cert/CA_LIST.cer", "vs0:/data/external/cert/CA_LIST.cer_old");
 			fcp("app0:certs.cer", "vs0:/data/external/cert/CA_LIST.cer");
 		}
 	}
 }
 
-int work(){
+int work(void){
 	if (sel == 5)
 		sceKernelExitProcess(0);
 	void *buf = malloc(0x100);
@@ -194,17 +196,17 @@ int work(){
 	vshIoUmount(0x300, 1, 0, 0);
 	_vshIoMount(0x300, 0, 2, buf);
 	sceIoMkdir("vs0:/data/external/itls/", 0777);
-	printf("Working...\n");
+	printf("处理中...\n");
 	switch(sel) {
 		case 0:
 			if (cfg[0] == 0) {
-				printf("Installing iTLS... \n");
+				printf("正在安装 iTLS... \n");
 				installPlugin(0);
 				installCompat(0);
 				installIapp(0);
 				installCerts(0);
 			} else {
-				printf("Uninstalling iTLS... \n");
+				printf("正在卸载 iTLS... \n");
 				installPlugin(1);
 				installCompat(1);
 				installIapp(1);
@@ -224,9 +226,9 @@ int work(){
 			installCerts(69);
 			break;
 	}
-	printf("Done, rebooting in 3 seconds\n");
+	printf("完成，3 秒后重启系统\n");
 	sceKernelDelayThread(3 * 1000 * 1000);
-	vshPowerRequestColdReset();
+	scePowerRequestColdReset();
 	sceKernelExitProcess(0);
 	return 0;
 }
@@ -255,7 +257,7 @@ int main()
 	while (l == 1) {
 			sceCtrlPeekBufferPositive(0, &pad, 1);
 			if (pad.buttons == SCE_CTRL_CROSS) {
-				work(0);
+				work();
 				sel = 0;
 				smenu();
 				sceKernelDelayThread(0.35 * 1000 * 1000);

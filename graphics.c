@@ -1,4 +1,5 @@
 #include "graphics.h"
+#include "font_cn.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -104,14 +105,45 @@ void psvDebugScreenClear(int bg_color)
 	}
 }
 
+static void drawGlyph16(const unsigned char *bmp, int x, int y)
+{
+	int i, j;
+	Color *vram = getVramDisplayBuffer() + x + y * LINE_SIZE;
+	for (i = 0; i < 16; i++) {
+		unsigned short row = ((unsigned short)bmp[i * 2] << 8) | bmp[i * 2 + 1];
+		Color *p = vram + i * LINE_SIZE;
+		for (j = 0; j < 16; j++) {
+			p[j] = (row & (0x8000 >> j)) ? g_fg_color : g_bg_color;
+		}
+	}
+}
+
+static void clearCell(int x, int y)
+{
+	int i, j;
+	Color *vram = getVramDisplayBuffer() + x + y * LINE_SIZE;
+	for (i = 0; i < 16; i++) {
+		Color *p = vram + i * LINE_SIZE;
+		for (j = 0; j < 16; j++) {
+			p[j] = g_bg_color;
+		}
+	}
+}
+
 static void printTextScreen(const char * text)
 {
-	int c, i, j, l;
+	int c, i, j, len;
+	unsigned char ch;
+	unsigned int cp;
+	int adv, k;
 	u8 *font;
 	Color *vram_ptr;
 	Color *vram;
+	const unsigned char *bmp;
 
-	for (c = 0; c < strlen(text); c++) {
+	len = (int)strlen(text);
+
+	for (c = 0; c < len; ) {
 		if (gX + 16 > SCREEN_WIDTH) {
 			gY += 16;
 			gX = 0;
@@ -120,38 +152,72 @@ static void printTextScreen(const char * text)
 			gY = 0;
 			psvDebugScreenClear(g_bg_color);
 		}
-		char ch = text[c];
-		if (ch == '\n') {
-			gX = 0;
-			gY += 16;
-			continue;
-		} else if (ch == '\r') {
-			gX = 0;
+
+		ch = (unsigned char)text[c];
+
+		if (ch < 0x80) {
+			if (ch == '\n') {
+				gX = 0;
+				gY += 16;
+				c += 1;
+				continue;
+			} else if (ch == '\r') {
+				gX = 0;
+				c += 1;
+				continue;
+			}
+
+			vram = getVramDisplayBuffer() + gX + gY * LINE_SIZE;
+
+			font = &msx[ (int)ch * 8];
+			for (i = 0; i < 8; i++, font++) {
+				vram_ptr  = vram;
+				for (j = 0; j < 8; j++) {
+					if ((*font & (128 >> j))) {
+						*(uint32_t *)(vram_ptr) = g_fg_color;
+						*(uint32_t *)(vram_ptr + 1) = g_fg_color;
+						*(uint32_t *)(vram_ptr + LINE_SIZE) = g_fg_color;
+						*(uint32_t *)(vram_ptr + LINE_SIZE + 1) = g_fg_color;
+					} else {
+						*(uint32_t *)(vram_ptr) = g_bg_color;
+						*(uint32_t *)(vram_ptr + 1) = g_bg_color;
+						*(uint32_t *)(vram_ptr + LINE_SIZE) = g_bg_color;
+						*(uint32_t *)(vram_ptr + LINE_SIZE + 1) = g_bg_color;
+					}
+					vram_ptr += 2;
+				}
+				vram += 2 * LINE_SIZE;
+			}
+			gX += 16;
+			c += 1;
 			continue;
 		}
 
-		vram = getVramDisplayBuffer() + gX + gY * LINE_SIZE;
+		/* UTF-8 多字节字符（中文等），使用 16x16 点阵，与 ASCII 同格混排 */
+		if ((ch & 0xE0) == 0xC0) {
+			cp = ch & 0x1F; adv = 2;
+		} else if ((ch & 0xF0) == 0xE0) {
+			cp = ch & 0x0F; adv = 3;
+		} else if ((ch & 0xF8) == 0xF0) {
+			cp = ch & 0x07; adv = 4;
+		} else {
+			c += 1;
+			continue;
+		}
+		if (c + adv > len)
+			adv = len - c;
+		for (k = 1; k < adv; k++) {
+			cp = (cp << 6) | ((unsigned char)text[c + k] & 0x3F);
+		}
 
-		font = &msx[ (int)ch * 8];
-		for (i = l = 0; i < 8; i++, l += 8, font++) {
-			vram_ptr  = vram;
-			for (j = 0; j < 8; j++) {
-				if ((*font & (128 >> j))) {
-					*(uint32_t *)(vram_ptr) = g_fg_color;
-					*(uint32_t *)(vram_ptr + 1) = g_fg_color;
-					*(uint32_t *)(vram_ptr + LINE_SIZE) = g_fg_color;
-					*(uint32_t *)(vram_ptr + LINE_SIZE + 1) = g_fg_color;
-				} else {
-					*(uint32_t *)(vram_ptr) = g_bg_color;
-					*(uint32_t *)(vram_ptr + 1) = g_bg_color;
-					*(uint32_t *)(vram_ptr + LINE_SIZE) = g_bg_color;
-					*(uint32_t *)(vram_ptr + LINE_SIZE + 1) = g_bg_color;
-				}
-				vram_ptr += 2;
-			}
-			vram += 2 * LINE_SIZE;
+		bmp = cn_glyph_find((unsigned short)cp);
+		if (bmp) {
+			drawGlyph16(bmp, gX, gY);
+		} else {
+			clearCell(gX, gY);
 		}
 		gX += 16;
+		c += adv;
 	}
 }
 
