@@ -1,3 +1,7 @@
+> **简体中文汉化版（本分支 zh-CN）**
+> 本项目是 [SKGleba/iTLS-Enso](https://github.com/SKGleba/iTLS-Enso) v3.2.1 的界面汉化分支，安装器菜单与状态提示已全部中文化，功能模块与官方一致。
+> 中文说明：[README.zh-CN.md](README.zh-CN.md) ｜ 成品下载：[Releases](https://github.com/Moyxi-Team/iTLS-Enso/releases/tag/v3.2.1-zhCN) ｜ 汉化实现见 [汉化说明.md](汉化说明.md)
+
 # iTLS-Enso
 Adds TLS v1.2 to devices with enso installed.
 
